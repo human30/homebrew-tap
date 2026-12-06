@@ -8,7 +8,7 @@ brew tap human30/tap
 
 ## Formulae
 
-### `trayscale` (TailscaleTray)
+### `trayscale`
 
 Native macOS menu bar helper for the open-source `tailscale` CLI and `tailscaled` daemon.
 

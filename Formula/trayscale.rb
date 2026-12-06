@@ -1,8 +1,8 @@
 class Trayscale < Formula
   desc "Native macOS menu bar helper for open-source tailscale CLI and tailscaled"
   homepage "https://github.com/human30/trayscale"
-  url "https://github.com/human30/trayscale/archive/refs/tags/v2.1.0.tar.gz"
-  sha256 "a26e6316175d4c03c6c2f4e6cebfc8a03f5924318e0f560c80a6b091b3f1ee87"
+  url "https://github.com/human30/trayscale/archive/refs/tags/v2.2.0.tar.gz"
+  sha256 "c452af989b5aa89b72f7b95bcbaaadebaa2d1c6c2173403099b05b7cf42c4a09"
   head "https://github.com/human30/trayscale.git", branch: "main"
 
   depends_on macos: :ventura
@@ -12,7 +12,7 @@ class Trayscale < Formula
     sdk = MacOS.sdk_path || Utils.safe_popen_read("/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path").chomp
     arch = Hardware::CPU.arm? ? "arm64" : "x86_64"
 
-    app = buildpath/"TailscaleTray.app"
+    app = buildpath/"Trayscale.app"
     contents = app/"Contents"
     (contents/"MacOS").mkpath
 
@@ -20,8 +20,8 @@ class Trayscale < Formula
            "-swift-version", "5", "-parse-as-library", "-O",
            "-sdk", sdk.to_s, "-target", "#{arch}-apple-macosx13.0",
            "-framework", "Cocoa", "-framework", "UserNotifications",
-           "TailscaleTray.swift", "TailscaleCore.swift",
-           "-o", contents/"MacOS/TailscaleTray"
+           "Trayscale.swift", "TrayscaleCore.swift",
+           "-o", contents/"MacOS/Trayscale"
 
     (contents/"Info.plist").write <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
@@ -29,13 +29,13 @@ class Trayscale < Formula
       <plist version="1.0">
       <dict>
         <key>CFBundleDisplayName</key>
-        <string>TailscaleTray</string>
+        <string>Trayscale</string>
         <key>CFBundleExecutable</key>
-        <string>TailscaleTray</string>
+        <string>Trayscale</string>
         <key>CFBundleIdentifier</key>
-        <string>local.tailscaletray.app</string>
+        <string>local.trayscale.app</string>
         <key>CFBundleName</key>
-        <string>TailscaleTray</string>
+        <string>Trayscale</string>
         <key>CFBundlePackageType</key>
         <string>APPL</string>
         <key>CFBundleShortVersionString</key>
@@ -63,7 +63,7 @@ class Trayscale < Formula
     app.chmod 0755
     contents.chmod 0755
     (contents/"MacOS").chmod 0755
-    (contents/"MacOS/TailscaleTray").chmod 0755
+    (contents/"MacOS/Trayscale").chmod 0755
     (contents/"Info.plist").chmod 0644
 
     system "/usr/bin/codesign", "--force", "--sign", "-", app
@@ -72,42 +72,42 @@ class Trayscale < Formula
     bin.mkpath
     (bin/"trayscale").write <<~SH
       #!/bin/bash
-      exec /usr/bin/open -g "#{opt_prefix}/TailscaleTray.app" "$@"
+      exec /usr/bin/open -g "#{opt_prefix}/Trayscale.app" "$@"
     SH
     (bin/"trayscale").chmod 0755
   end
 
   service do
-    run [opt_prefix/"TailscaleTray.app/Contents/MacOS/TailscaleTray"]
+    run [opt_prefix/"Trayscale.app/Contents/MacOS/Trayscale"]
     keep_alive crashed: true
     process_type :interactive
   end
 
   def caveats
     <<~EOS
-      TailscaleTray.app has been installed to:
-        #{opt_prefix}/TailscaleTray.app
+      Trayscale.app has been installed to:
+        #{opt_prefix}/Trayscale.app
 
       To launch once from the terminal:
         trayscale
 
-      To start TailscaleTray automatically at login:
+      To start Trayscale automatically at login:
         brew services start trayscale
 
-      TailscaleTray requires the open-source tailscaled daemon to be running:
+      Trayscale requires the open-source tailscaled daemon to be running:
         sudo brew services start tailscale
         sudo tailscale set --operator=$USER
     EOS
   end
 
   test do
-    assert_path_exists prefix/"TailscaleTray.app/Contents/MacOS/TailscaleTray"
-    assert_path_exists prefix/"TailscaleTray.app/Contents/Info.plist"
-    system "/usr/bin/plutil", "-lint", prefix/"TailscaleTray.app/Contents/Info.plist"
+    assert_path_exists prefix/"Trayscale.app/Contents/MacOS/Trayscale"
+    assert_path_exists prefix/"Trayscale.app/Contents/Info.plist"
+    system "/usr/bin/plutil", "-lint", prefix/"Trayscale.app/Contents/Info.plist"
     bundle_id = Utils.safe_popen_read(
       "/usr/bin/plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-",
-      prefix/"TailscaleTray.app/Contents/Info.plist",
+      prefix/"Trayscale.app/Contents/Info.plist",
     ).chomp
-    assert_equal "local.tailscaletray.app", bundle_id
+    assert_equal "local.trayscale.app", bundle_id
   end
 end
