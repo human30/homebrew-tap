@@ -1,8 +1,8 @@
 class Hdr < Formula
   desc "Zero-PTY OSC 52 clipboard interposer for rodeo in macOS Terminal.app"
   homepage "https://github.com/human30/rodeo-in-mac-terminal"
-  url "https://github.com/human30/rodeo-in-mac-terminal/archive/refs/tags/v0.1.2.tar.gz"
-  sha256 "85bd5655ab82acca21a4ced493799e60d56b9d7b4291c119fd30d0c90fbfcb7e"
+  url "https://github.com/human30/rodeo-in-mac-terminal/archive/refs/tags/v0.1.3.tar.gz"
+  sha256 "85ae8c7a3d2495a9b743e167281bf6a24bfdc732aa1c366edf8cb124b9fad1a5"
   head "https://github.com/human30/rodeo-in-mac-terminal.git", branch: "main"
 
   depends_on :macos
