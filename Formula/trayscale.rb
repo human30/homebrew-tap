@@ -1,8 +1,9 @@
 class Trayscale < Formula
   desc "Native macOS menu bar helper for open-source tailscale CLI and tailscaled"
   homepage "https://github.com/human30/trayscale"
-  url "https://github.com/human30/trayscale/archive/refs/tags/v2.2.0.tar.gz"
-  sha256 "c452af989b5aa89b72f7b95bcbaaadebaa2d1c6c2173403099b05b7cf42c4a09"
+  license "MIT"
+  url "https://github.com/human30/trayscale/archive/refs/tags/v2.3.0.tar.gz"
+  sha256 "2b6c7a5c2d90712c9ecea876e7d8c39362c6243f6967b5fc96b4c55aaadae204"
   head "https://github.com/human30/trayscale.git", branch: "main"
 
   depends_on macos: :ventura
