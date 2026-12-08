@@ -2,8 +2,8 @@ class Trayscale < Formula
   desc "Native macOS menu bar helper for open-source tailscale CLI and tailscaled"
   homepage "https://github.com/human30/trayscale"
   license "MIT"
-  url "https://github.com/human30/trayscale/archive/refs/tags/v2.3.0.tar.gz"
-  sha256 "2b6c7a5c2d90712c9ecea876e7d8c39362c6243f6967b5fc96b4c55aaadae204"
+  url "https://github.com/human30/trayscale/archive/refs/tags/v2.4.0.tar.gz"
+  sha256 "cf7af355046558b36093f4d0baf05c49baac26d646a67f4d5e16cb8c7212ccf3"
   head "https://github.com/human30/trayscale.git", branch: "main"
 
   depends_on macos: :ventura
@@ -16,13 +16,26 @@ class Trayscale < Formula
     app = buildpath/"Trayscale.app"
     contents = app/"Contents"
     (contents/"MacOS").mkpath
+    (contents/"Resources").mkpath
 
     system "/usr/bin/xcrun", "swiftc",
            "-swift-version", "5", "-parse-as-library", "-O",
            "-sdk", sdk.to_s, "-target", "#{arch}-apple-macosx13.0",
            "-framework", "Cocoa", "-framework", "UserNotifications",
            "Trayscale.swift", "TrayscaleCore.swift",
+           "RouteHelperProtocol.swift", "RouteHelperClient.swift",
            "-o", contents/"MacOS/Trayscale"
+
+    system "/usr/bin/xcrun", "swiftc",
+           "-swift-version", "5", "-parse-as-library", "-O",
+           "-sdk", sdk.to_s, "-target", "#{arch}-apple-macosx13.0",
+           "-framework", "SystemConfiguration",
+           "RoutePolicy.swift", "RouteHelperProtocol.swift",
+           "TrayscaleCore.swift", "TrayscaleRouteHelper.swift",
+           "-o", contents/"Resources/TrayscaleRouteHelper"
+
+    cp "script/install_route_helper.sh", contents/"Resources/install_route_helper.sh"
+    cp "script/uninstall_route_helper.sh", contents/"Resources/uninstall_route_helper.sh"
 
     (contents/"Info.plist").write <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
@@ -65,9 +78,16 @@ class Trayscale < Formula
     contents.chmod 0755
     (contents/"MacOS").chmod 0755
     (contents/"MacOS/Trayscale").chmod 0755
+    (contents/"Resources").chmod 0755
+    (contents/"Resources/TrayscaleRouteHelper").chmod 0755
+    (contents/"Resources/install_route_helper.sh").chmod 0755
+    (contents/"Resources/uninstall_route_helper.sh").chmod 0755
     (contents/"Info.plist").chmod 0644
 
+    system "/usr/bin/codesign", "--force", "--sign", "-", contents/"Resources/TrayscaleRouteHelper"
+    system "/usr/bin/codesign", "--verify", "--strict", contents/"Resources/TrayscaleRouteHelper"
     system "/usr/bin/codesign", "--force", "--sign", "-", app
+    system "/usr/bin/codesign", "--verify", "--strict", app
     prefix.install app
 
     bin.mkpath
@@ -98,17 +118,34 @@ class Trayscale < Formula
       Trayscale requires the open-source tailscaled daemon to be running:
         sudo brew services start tailscale
         sudo tailscale set --operator=$USER
+
+      Optional: to install the privileged Managed Exit Routing helper (for using
+      another device as an Exit Node with stock macOS tailscaled):
+        sudo /bin/bash "#{opt_prefix}/Trayscale.app/Contents/Resources/install_route_helper.sh" --uid "$(id -u)" --socket /var/run/tailscaled.socket
     EOS
   end
 
   test do
-    assert_path_exists prefix/"Trayscale.app/Contents/MacOS/Trayscale"
-    assert_path_exists prefix/"Trayscale.app/Contents/Info.plist"
-    system "/usr/bin/plutil", "-lint", prefix/"Trayscale.app/Contents/Info.plist"
+    app = prefix/"Trayscale.app"
+    helper = app/"Contents/Resources/TrayscaleRouteHelper"
+    install_script = app/"Contents/Resources/install_route_helper.sh"
+    uninstall_script = app/"Contents/Resources/uninstall_route_helper.sh"
+
+    assert_path_exists app/"Contents/MacOS/Trayscale"
+    assert_path_exists app/"Contents/Info.plist"
+    assert_path_exists helper
+    assert_predicate install_script, :executable?
+    assert_predicate uninstall_script, :executable?
+
+    system "/usr/bin/plutil", "-lint", app/"Contents/Info.plist"
     bundle_id = Utils.safe_popen_read(
       "/usr/bin/plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-",
-      prefix/"Trayscale.app/Contents/Info.plist",
+      app/"Contents/Info.plist",
     ).chomp
     assert_equal "local.trayscale.app", bundle_id
+
+    system "/usr/bin/codesign", "--verify", "--strict", helper
+    system "/usr/bin/codesign", "--verify", "--strict", app
+    assert_match "PASS:", shell_output("#{helper} --self-test")
   end
 end
