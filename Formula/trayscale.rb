@@ -2,8 +2,8 @@ class Trayscale < Formula
   desc "Native macOS menu bar helper for open-source tailscale CLI and tailscaled"
   homepage "https://github.com/human30/trayscale"
   license "MIT"
-  url "https://github.com/human30/trayscale/archive/refs/tags/v2.4.0.tar.gz"
-  sha256 "cf7af355046558b36093f4d0baf05c49baac26d646a67f4d5e16cb8c7212ccf3"
+  url "https://github.com/human30/trayscale/archive/refs/tags/v2.5.0.tar.gz"
+  sha256 "8a7ae89e846064b2e44c22bb58f04e2dc1b5bdfc358a845e718077632e143491"
   head "https://github.com/human30/trayscale.git", branch: "main"
 
   depends_on macos: :ventura
@@ -29,13 +29,18 @@ class Trayscale < Formula
     system "/usr/bin/xcrun", "swiftc",
            "-swift-version", "5", "-parse-as-library", "-O",
            "-sdk", sdk.to_s, "-target", "#{arch}-apple-macosx13.0",
-           "-framework", "SystemConfiguration",
+           "-framework", "SystemConfiguration", "-framework", "IOKit",
            "RoutePolicy.swift", "RouteHelperProtocol.swift",
            "TrayscaleCore.swift", "TrayscaleRouteHelper.swift",
            "-o", contents/"Resources/TrayscaleRouteHelper"
 
     cp "script/install_route_helper.sh", contents/"Resources/install_route_helper.sh"
     cp "script/uninstall_route_helper.sh", contents/"Resources/uninstall_route_helper.sh"
+
+    iconset = buildpath/"AppIcon.iconset"
+    system "/usr/bin/swift", "script/generate_icon.swift", iconset.to_s
+    system "/usr/bin/iconutil", "-c", "icns", iconset.to_s, "-o", (contents/"Resources/AppIcon.icns").to_s
+    (contents/"Resources/AppIcon.icns").chmod 0644
 
     (contents/"Info.plist").write <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
@@ -46,6 +51,8 @@ class Trayscale < Formula
         <string>Trayscale</string>
         <key>CFBundleExecutable</key>
         <string>Trayscale</string>
+        <key>CFBundleIconFile</key>
+        <string>AppIcon</string>
         <key>CFBundleIdentifier</key>
         <string>local.trayscale.app</string>
         <key>CFBundleName</key>
@@ -133,6 +140,7 @@ class Trayscale < Formula
 
     assert_path_exists app/"Contents/MacOS/Trayscale"
     assert_path_exists app/"Contents/Info.plist"
+    assert_path_exists app/"Contents/Resources/AppIcon.icns"
     assert_path_exists helper
     assert_predicate install_script, :executable?
     assert_predicate uninstall_script, :executable?
