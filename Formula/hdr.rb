@@ -1,17 +1,15 @@
 class Hdr < Formula
   desc "Zero-PTY OSC 52 clipboard interposer for rodeo in macOS Terminal.app"
   homepage "https://github.com/human30/rodeo-in-mac-terminal"
-  url "https://github.com/human30/rodeo-in-mac-terminal/archive/refs/tags/v0.3.0.tar.gz"
-  sha256 "5d4b21fcd370690137d08fd385d2e07da6fc3fe2ee34e6b63b41c6cf2f5e14c1"
+  url "https://github.com/human30/rodeo-in-mac-terminal/archive/refs/tags/v0.4.0.tar.gz"
+  sha256 "f5bcb2e92dee9daaa9f770d96554f76e7dfdedcc0f1e9b1ff783886ed4fc8fe3"
   head "https://github.com/human30/rodeo-in-mac-terminal.git", branch: "main"
 
   depends_on :macos
 
   def install
-    system ENV.cc, "-O3", "-dynamiclib", "-o", "libhdr.dylib", "libhdr.c",
-           "-framework", "ApplicationServices", "-framework", "CoreFoundation"
-    lib.install "libhdr.dylib"
-    bin.install "hdr"
+    system "make", "install", "PREFIX=#{prefix}", "CC=#{ENV.cc}"
+    pkgshare.install "hdr-fast.zsh"
   end
 
   test do
