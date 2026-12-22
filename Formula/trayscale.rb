@@ -22,7 +22,7 @@ class Trayscale < Formula
            "-swift-version", "5", "-parse-as-library", "-O",
            "-sdk", sdk.to_s, "-target", "#{arch}-apple-macosx13.0",
            "-framework", "Cocoa", "-framework", "UserNotifications",
-           "Trayscale.swift", "TrayscaleCore.swift",
+           "Trayscale.swift", "TrayscaleCore.swift", "FileDrawer.swift",
            "RouteHelperProtocol.swift", "RouteHelperClient.swift",
            "-o", contents/"MacOS/Trayscale"
 
